@@ -2,7 +2,7 @@ TALOS_VERSION = v1.14.7
 IMAGE_REVISION = 1
 # The Talos version IMAGE_REVISION repairs; a TALOS_VERSION bump drops the stale -rpi5.N suffix.
 IMAGE_REVISION_VERSION = v1.14.6
-SBCOVERLAY_VERSION = 7d04484be2beb4b1fca56538d2b6d07e7d58681f
+SBCOVERLAY_VERSION = 2309c3483b495039e5526418e595281b678e91c9
 
 REGISTRY ?= ghcr.io
 REGISTRY_USERNAME ?= lkshrk
@@ -44,6 +44,8 @@ patches:
 	cd "$(CHECKOUTS_DIRECTORY)/talos" && git apply "$(PATCHES_DIRECTORY)/siderolabs/talos/0001-rpi5-loader-conf-fallback.patch"
 	cd "$(CHECKOUTS_DIRECTORY)/talos" && git apply --check "$(PATCHES_DIRECTORY)/siderolabs/talos/0002-image-overlay-assets.patch"
 	cd "$(CHECKOUTS_DIRECTORY)/talos" && git apply "$(PATCHES_DIRECTORY)/siderolabs/talos/0002-image-overlay-assets.patch"
+	cd "$(CHECKOUTS_DIRECTORY)/talos" && git apply --check "$(PATCHES_DIRECTORY)/siderolabs/talos/0003-tools-drop-deleted-dp-mocking.patch"
+	cd "$(CHECKOUTS_DIRECTORY)/talos" && git apply "$(PATCHES_DIRECTORY)/siderolabs/talos/0003-tools-drop-deleted-dp-mocking.patch"
 	cd "$(CHECKOUTS_DIRECTORY)/sbc-raspberrypi5" && git apply --check "$(PATCHES_DIRECTORY)/talos-rpi5/sbc-raspberrypi5/0001-mainline-pi5-boot-compatibility.patch"
 	cd "$(CHECKOUTS_DIRECTORY)/sbc-raspberrypi5" && git apply "$(PATCHES_DIRECTORY)/talos-rpi5/sbc-raspberrypi5/0001-mainline-pi5-boot-compatibility.patch"
 

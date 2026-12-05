@@ -7,10 +7,16 @@
    withdrawn package tag.
 2. Keep `SBCOVERLAY_VERSION` pinned. Change it only after reviewing its U-Boot,
    firmware and installer behavior. Keep the overlay compatibility patch:
-   U-Boot must map the kernel DTB's NVMe PCI aperture, and the legacy firmware
-   D0 filename must be overwritten with the matching stock D0 DTB. Keep the
+   U-Boot must select its BCM2712 memory map for the D0 tree's
+   `brcm,bcm2712-d0` compatible (it otherwise keeps the BCM2837 map and stops
+   before sd-boot), and the legacy firmware D0 filename must be overwritten
+   with the matching stock D0 DTB. U-Boot v2026.10 maps the whole PCIe range,
+   which covers the NVMe aperture. Keep the
    `configTxtAppend` overlay option in `profiles/*.json`; D0 boards only boot the
    stock `bcm2712-d-rpi-5-b.dtb`, and the firmware will not pick it by itself.
+   Keep `os_check=0` there too: since Talos v1.14.7 (kernel 6.18.65) the stock
+   D0 tree declares only `brcm,bcm2712-d0`, and the EEPROM's OS check refuses
+   to boot a tree without `brcm,bcm2712`.
 3. Run `make clean`, then `make checkouts patches test`. The patch must apply
    cleanly and its Linux tests must pass.
 4. Run `make overlay installer verify`. These produce local artifacts without
@@ -43,6 +49,11 @@ the raw image has a UKI but lacks Pi firmware, U-Boot, DTBs and config.txt.
 The regression checks successful placement and propagation of callback errors.
 The imager must be compiled from these patched sources; overriding only its
 initramfs does not fix the host-side image assembly code.
+
+`0003-tools-drop-deleted-dp-mocking.patch` backports siderolabs/talos#15080:
+`github.com/ONSdigital/dp-mocking` was deleted and the Go proxy no longer
+serves it, so `go mod download` fails in every Docker target. Drop the patch
+once `TALOS_VERSION` contains that change.
 
 `make verify` checks the actual raw EFI partition using a read-only Linux loop
 mount. Do not replace this with installer-container checks or a Zstd magic

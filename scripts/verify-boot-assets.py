@@ -13,25 +13,35 @@ REQUIRED = {UBOOT, C0, D0, LEGACY_D0}
 DEVICE = (1 << 53) | (1 << 54)  # NGNRNE, non-shareable, PXN, UXN
 
 
-def nvme_mapping(binary):
-    """Find the complete pinned bcm2712_mem_map, not an unrelated byte tuple."""
+MEM_MAP_MAX_ENTRIES = 5
+SOC_BUS = (0x107C000000, 0x4000000)
+
+
+def device_mappings(binary):
+    """Read the identity-mapped device regions of U-Boot's bcm2712_mem_map."""
     record = lambda *values: struct.pack("<4Q", *values)
     prefix = record(0, 0, 0x40000000, 0x310) + record(
         0x1000000000, 0x1000000000, 0x2000000, DEVICE
     )
-    suffix = record(0x1F00000000, 0x1F00000000, 0x2000000, DEVICE) + record(
-        0x107C000000, 0x107C000000, 0x4000000, DEVICE
-    ) + bytes(32)
-    offsets = []
+    tables = []
     offset = binary.find(prefix)
     while offset != -1:
-        if offset % 8 == 0 and binary[offset + 96:offset + 192] == suffix:
-            offsets.append(offset)
+        entries = [struct.unpack_from("<4Q", binary, offset + 32 * i) for i in range(MEM_MAP_MAX_ENTRIES)]
+        regions = [(phys, size) for virt, phys, size, attrs in entries[1:] if virt == phys and attrs == DEVICE]
+        if offset % 8 == 0 and entries[-1] == (0, 0, 0, 0) and SOC_BUS in regions:
+            tables.append(regions)
         offset = binary.find(prefix, offset + 1)
-    assert len(offsets) == 1, "expected exactly one recognizable BCM2712 MMU table"
-    virt, phys, size, attrs = struct.unpack_from("<4Q", binary, offsets[0] + 64)
-    assert virt == phys and size > 0 and attrs == DEVICE, "invalid NVMe device mapping"
-    return phys, size
+    assert len(tables) == 1, "expected exactly one recognizable BCM2712 MMU table"
+    return tables[0]
+
+
+def verify_uboot_soc(binary, dtb):
+    """U-Boot picks its memory map by root SoC compatible and falls back to the BCM2837 one."""
+    compatible = dtb_nodes(dtb)["/"].get("compatible", b"").split(b"\0")
+    socs = [value for value in compatible if value.startswith(b"brcm,bcm2712")]
+    assert socs and any(value + b"\0" in binary for value in socs), (
+        f"U-Boot does not recognise SoC compatible {socs or compatible}"
+    )
 
 
 def dtb_nodes(blob):
@@ -115,19 +125,28 @@ def verify_rp1(nodes):
     assert len(phy.get("reg", b"")) == 4 and int.from_bytes(phy["reg"], "big") < 32, "invalid MDIO PHY address"
 
 
+def verify_firmware_os_check(dtb, config):
+    """EEPROM os_check refuses to boot a DT whose root compatible lacks brcm,bcm2712."""
+    compatible = dtb_nodes(dtb)["/"].get("compatible", b"").split(b"\0")
+    assert "os_check=0" in config or b"brcm,bcm2712" in compatible, (
+        f"firmware os_check rejects DT compatible {compatible}; set os_check=0"
+    )
+
+
 def verify_boot_assets(files):
     """files maps REQUIRED full installer paths to their effective layer bytes."""
     assert REQUIRED <= files.keys(), f"missing boot assets: {sorted(REQUIRED - files.keys())}"
-    base, size = nvme_mapping(files[UBOOT])
+    regions = device_mappings(files[UBOOT])
     for name in (C0, D0):
+        verify_uboot_soc(files[UBOOT], files[name])
         address, length = nvme_window(files[name])
-        assert base <= address and address + length <= base + size, (
+        assert any(base <= address and address + length <= base + size for base, size in regions), (
             f"{name}: NVMe PCI window {address:#x}..{address + length:#x} "
-            f"outside U-Boot mapping {base:#x}..{base + size:#x}"
+            f"outside U-Boot mappings {[(hex(base), hex(size)) for base, size in regions]}"
         )
         verify_rp1(dtb_nodes(files[name]))
     assert files[LEGACY_D0] == files[D0], "legacy D0 firmware alias differs from stock D0 DTB"
-    print("PASS: NVMe mappings, mainline RP1 Ethernet/MDIO contracts and D0 alias")
+    print("PASS: U-Boot SoC match, NVMe mappings, mainline RP1 Ethernet/MDIO contracts and D0 alias")
 
 
 if __name__ == "__main__":

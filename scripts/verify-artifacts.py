@@ -38,8 +38,11 @@ with tarfile.open(directory / "installer-arm64.tar") as archive:
         "overlay/artifacts/arm64/firmware/boot/bcm2712-rpi-5-b.dtb",
     }
     assert required <= files, f"missing boot artifacts: {sorted(required - files)}"
-    assert b"configTxtAppend: device_tree=bcm2712-d-rpi-5-b.dtb" in extra_options, "installer must append the D0 device_tree selection"
-runpy.run_path(str(Path(__file__).with_name("verify-boot-assets.py")))["verify_boot_assets"](boot_files)
+    assert b"configTxtAppend:" in extra_options and b"device_tree=bcm2712-d-rpi-5-b.dtb" in extra_options, "installer must append the D0 device_tree selection"
+check = runpy.run_path(str(Path(__file__).with_name("verify-boot-assets.py")))
+check["verify_boot_assets"](boot_files)
+appended = {"os_check=0"} if b"os_check=0" in extra_options else set()
+check["verify_firmware_os_check"](boot_files[check["D0"]], appended)
 runpy.run_path(str(Path(__file__).resolve().parents[1] / "tests/boot-assets.py"))["test_boot_assets"](boot_files)
 raw = directory / "metal-arm64.raw.zst"
 assert raw.stat().st_size > 1024, "empty raw image"

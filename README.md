@@ -1,6 +1,6 @@
 # Raspberry Pi 5 Talos Builder
 
-Build Talos 1.14.1 with the upstream kernel, a corrected Pi U-Boot/NVMe overlay,
+Build Talos with the upstream kernel, a D0-aware Pi U-Boot overlay,
 and a narrow loader.conf fallback when firmware rejects EFI variable writes.
 The original `v1.14.1` package was withdrawn after a failed Pi upgrade. The
 current `v1.14.1` build carries the revision 3 D0 fix; repair revisions
@@ -12,6 +12,11 @@ in siderolabs/talos#12748 but not on this Pi: the firmware loads the mainline
 panics with an SError before any console.
 Revision 3 appends `device_tree=bcm2712-d-rpi-5-b.dtb` to config.txt; it targets
 D0 boards only and must not be installed on C0/C1-stepping Pi 5 hardware.
+The first `v1.14.7` build (2026-11-24) did not boot k8s-99. Its stock D0 tree
+declares only `brcm,bcm2712-d0`: the EEPROM's OS check refused it, and with
+`os_check=0` U-Boot still failed because it selects its memory map by
+`brcm,bcm2712`. `v1.14.7` was rebuilt in place on 2026-12-05: it appends
+`os_check=0` and builds U-Boot v2026.10 with the D0 compatible added.
 Revision 1's raw disk image also omitted the Pi boot overlay; do not flash it.
 
 **Hardware status:** `v1.14.1` (revision 3 content) booted k8s-99 (Pi 5 Model B
@@ -32,7 +37,8 @@ See [COMPARISON.md](COMPARISON.md) for the comparison and hardware boundaries.
 The boot-selection regression suite runs on Linux. Installer verification checks
 architecture, version and UKI, then checks the compiled U-Boot MMU map against
 the NVMe PCI windows in both C0 and D0 device trees, and requires the installer's
-overlay options to append the D0 `device_tree=` selection. The legacy D0 filename
+overlay options to append the D0 `device_tree=` selection and `os_check=0`
+whenever the selected tree would fail the firmware's OS check. The legacy D0 filename
 is still overwritten with the stock D0 tree, but current EEPROM firmware ignores
 that name and applies `bcm2712d0.dtbo` to the base tree instead.
 The RP1 check also requires the stock kernel's nexus layout and an enabled,
