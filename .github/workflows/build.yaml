@@ -166,7 +166,7 @@ jobs:
           NOTES=$(cat <<EOF
           > ⚠️ Experimental build, use at your own risk.
 
-          Talos with its upstream kernel, corrected U-Boot NVMe mappings, matching D0 device-tree aliases, and an EFI-variable fallback for upgrades. Revision 2 also restores the missing Pi boot assets in the raw disk image and verifies its actual EFI partition. See COMPARISON.md for hardware validation limits.
+          Talos with its upstream kernel, a U-Boot that recognises the mainline D0 device tree, matching D0 device-tree aliases, and an EFI-variable fallback for upgrades. Revision 2 also restores the missing Pi boot assets in the raw disk image and verifies its actual EFI partition. See COMPARISON.md for hardware validation limits.
 
           ### What's available
 

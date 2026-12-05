@@ -1,6 +1,6 @@
 # Raspberry Pi 5 Talos Builder
 
-Build Talos 1.14.1 with the upstream kernel, a corrected Pi U-Boot/NVMe overlay,
+Build Talos with the upstream kernel, a D0-aware Pi U-Boot overlay,
 and a narrow loader.conf fallback when firmware rejects EFI variable writes.
 The original `v1.14.1` package was withdrawn after a failed Pi upgrade. The
 current `v1.14.1` build carries the revision 3 D0 fix; repair revisions
@@ -12,9 +12,10 @@ in siderolabs/talos#12748 but not on this Pi: the firmware loads the mainline
 panics with an SError before any console.
 Revision 3 appends `device_tree=bcm2712-d-rpi-5-b.dtb` to config.txt; it targets
 D0 boards only and must not be installed on C0/C1-stepping Pi 5 hardware.
-`v1.14.7` is withdrawn: its stock D0 tree lacks the `brcm,bcm2712` compatible,
-the EEPROM's OS check refused it and k8s-99 did not boot. `v1.14.7-rpi5.1`
-also appends `os_check=0`.
+`v1.14.7` is withdrawn. Its stock D0 tree declares only `brcm,bcm2712-d0`:
+the EEPROM's OS check refused it, and with `os_check=0` U-Boot still failed
+because it selects its memory map by `brcm,bcm2712`. `v1.14.7-rpi5.1` appends
+`os_check=0` and builds U-Boot v2026.10 with the D0 compatible added.
 Revision 1's raw disk image also omitted the Pi boot overlay; do not flash it.
 
 **Hardware status:** `v1.14.1` (revision 3 content) booted k8s-99 (Pi 5 Model B

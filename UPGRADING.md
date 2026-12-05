@@ -7,8 +7,11 @@
    withdrawn package tag.
 2. Keep `SBCOVERLAY_VERSION` pinned. Change it only after reviewing its U-Boot,
    firmware and installer behavior. Keep the overlay compatibility patch:
-   U-Boot must map the kernel DTB's NVMe PCI aperture, and the legacy firmware
-   D0 filename must be overwritten with the matching stock D0 DTB. Keep the
+   U-Boot must select its BCM2712 memory map for the D0 tree's
+   `brcm,bcm2712-d0` compatible (it otherwise keeps the BCM2837 map and stops
+   before sd-boot), and the legacy firmware D0 filename must be overwritten
+   with the matching stock D0 DTB. U-Boot v2026.10 maps the whole PCIe range,
+   which covers the NVMe aperture. Keep the
    `configTxtAppend` overlay option in `profiles/*.json`; D0 boards only boot the
    stock `bcm2712-d-rpi-5-b.dtb`, and the firmware will not pick it by itself.
    Keep `os_check=0` there too: since Talos v1.14.7 (kernel 6.18.65) the stock

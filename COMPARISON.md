@@ -141,7 +141,7 @@ Evidence sources:
 ## Preserve before changing the pipeline
 
 - Existing public installer repository and raw-image release artifact.
-- Pinned Pi 5 U-Boot/NVMe overlay, with its MMU layout adapted to stock DTBs.
+- Pinned Pi 5 U-Boot overlay, patched to recognise the stock D0 tree's `brcm,bcm2712-d0` compatible.
 - NVRAM-less upgrade boot selection. Add regression tests for the new upstream pre-cleanup selection and rollback paths before rebasing the fix.
 - Existing extension selection remains configurable; do not silently remove runtime support in the same refactor.
 
