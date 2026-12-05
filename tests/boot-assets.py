@@ -33,7 +33,11 @@ def test_boot_assets(files):
     ethernet = nodes["/aliases"]["ethernet0"].rstrip(b"\0").decode()
     rejects(nodes | {ethernet: nodes[ethernet] | {"status": b"disabled\0"}}, "disabled", check["verify_rp1"])
     rejects(nodes | {ethernet: nodes[ethernet] | {"phy-handle": b"\xff" * 4}}, "MDIO child", check["verify_rp1"])
-    print("PASS: old mapping, stale alias, unrelated MMU tuple and broken RP1/PHY bindings rejected")
+    os_check = check["verify_firmware_os_check"]
+    d0 = files[check["D0"]]
+    os_check(d0, {"os_check=0"})
+    rejects(d0.replace(b"brcm,bcm2712\0", b"brcm,bcm2799\0"), "os_check", lambda dtb: os_check(dtb, set()))
+    print("PASS: old mapping, stale alias, unrelated MMU tuple, broken RP1/PHY bindings and os_check-failing DT rejected")
 
 
 if __name__ == "__main__":

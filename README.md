@@ -12,6 +12,9 @@ in siderolabs/talos#12748 but not on this Pi: the firmware loads the mainline
 panics with an SError before any console.
 Revision 3 appends `device_tree=bcm2712-d-rpi-5-b.dtb` to config.txt; it targets
 D0 boards only and must not be installed on C0/C1-stepping Pi 5 hardware.
+`v1.14.7` is withdrawn: its stock D0 tree lacks the `brcm,bcm2712` compatible,
+the EEPROM's OS check refused it and k8s-99 did not boot. `v1.14.7-rpi5.1`
+also appends `os_check=0`.
 Revision 1's raw disk image also omitted the Pi boot overlay; do not flash it.
 
 **Hardware status:** `v1.14.1` (revision 3 content) booted k8s-99 (Pi 5 Model B
@@ -32,7 +35,8 @@ See [COMPARISON.md](COMPARISON.md) for the comparison and hardware boundaries.
 The boot-selection regression suite runs on Linux. Installer verification checks
 architecture, version and UKI, then checks the compiled U-Boot MMU map against
 the NVMe PCI windows in both C0 and D0 device trees, and requires the installer's
-overlay options to append the D0 `device_tree=` selection. The legacy D0 filename
+overlay options to append the D0 `device_tree=` selection and `os_check=0`
+whenever the selected tree would fail the firmware's OS check. The legacy D0 filename
 is still overwritten with the stock D0 tree, but current EEPROM firmware ignores
 that name and applies `bcm2712d0.dtbo` to the base tree instead.
 The RP1 check also requires the stock kernel's nexus layout and an enabled,

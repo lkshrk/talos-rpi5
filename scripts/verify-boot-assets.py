@@ -115,6 +115,14 @@ def verify_rp1(nodes):
     assert len(phy.get("reg", b"")) == 4 and int.from_bytes(phy["reg"], "big") < 32, "invalid MDIO PHY address"
 
 
+def verify_firmware_os_check(dtb, config):
+    """EEPROM os_check refuses to boot a DT whose root compatible lacks brcm,bcm2712."""
+    compatible = dtb_nodes(dtb)["/"].get("compatible", b"").split(b"\0")
+    assert "os_check=0" in config or b"brcm,bcm2712" in compatible, (
+        f"firmware os_check rejects DT compatible {compatible}; set os_check=0"
+    )
+
+
 def verify_boot_assets(files):
     """files maps REQUIRED full installer paths to their effective layer bytes."""
     assert REQUIRED <= files.keys(), f"missing boot assets: {sorted(REQUIRED - files.keys())}"
