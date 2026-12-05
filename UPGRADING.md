@@ -50,6 +50,11 @@ The regression checks successful placement and propagation of callback errors.
 The imager must be compiled from these patched sources; overriding only its
 initramfs does not fix the host-side image assembly code.
 
+`0003-tools-drop-deleted-dp-mocking.patch` backports siderolabs/talos#15080:
+`github.com/ONSdigital/dp-mocking` was deleted and the Go proxy no longer
+serves it, so `go mod download` fails in every Docker target. Drop the patch
+once `TALOS_VERSION` contains that change.
+
 `make verify` checks the actual raw EFI partition using a read-only Linux loop
 mount. Do not replace this with installer-container checks or a Zstd magic
 check: neither proves the flashable image contains the overlay.
