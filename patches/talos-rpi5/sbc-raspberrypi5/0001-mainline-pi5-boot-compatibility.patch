@@ -1,13 +1,17 @@
 diff --git a/artifacts/raspberrypi-firmware/pkg.yaml b/artifacts/raspberrypi-firmware/pkg.yaml
-index 7db27f0..d55602d 100644
+index 7db27f0..e919998 100644
 --- a/artifacts/raspberrypi-firmware/pkg.yaml
 +++ b/artifacts/raspberrypi-firmware/pkg.yaml
-@@ -19,6 +19,8 @@ steps:
+@@ -19,6 +19,12 @@ steps:
          cp -v boot/COPYING.linux /rootfs/artifacts/arm64/firmware/boot/COPYING.linux
          cp -rv boot/overlays /rootfs/artifacts/arm64/firmware/boot/overlays
          cp -rv /dtb/broadcom/bcm2712* /rootfs/artifacts/arm64/firmware/boot/
 +        # Older Pi firmware selects this D0 name; overwrite any vendor DT on upgrade.
 +        cp -v /dtb/broadcom/bcm2712-d-rpi-5-b.dtb /rootfs/artifacts/arm64/firmware/boot/bcm2712d0-rpi-5-b.dtb
++        # Mainline Pi 5 trees cap the NVMe link at Gen 2 and ignore the pciex1_gen dtparam.
++        for dtb in /rootfs/artifacts/arm64/firmware/boot/bcm2712*rpi-5-b*.dtb; do
++          fdtput -t u "$dtb" /axi/pcie@1000110000 max-link-speed 3 || exit 1
++        done
  finalize:
    - from: /rootfs
      to: /rootfs
